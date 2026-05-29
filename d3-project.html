@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>D3 — Interior Design Case Study</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Montserrat:wght@300;400;500;600;700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+
+:root{
+  --black:#06080a;
+  --deep:#090b0e;
+  --navy:#0e1318;
+  --panel:#111820;
+  --card:#151f28;
+  --border:rgba(160,140,110,0.18);
+  --border2:rgba(160,140,110,0.08);
+  --gold:#c4a882;
+  --gold2:#9a7848;
+  --gold-light:#ddc9a0;
+  --silver:#8aa0b0;
+  --silver2:#587080;
+  --text:#dde8f0;
+  --text2:#8aa0b0;
+  --text3:#3c5060;
+  --accent:#a8c4b8;
+  --warm:#e8ddd0;
+  --white:#f0f4f8;
+}
+
+body{
+  font-family:'Montserrat',sans-serif;
+  background:var(--black);
+  color:var(--text);
+  overflow-x:hidden;
+  cursor:default;
+}
+
+/* ── CUSTOM CURSOR ── */
+.cursor{
+  position:fixed;width:8px;height:8px;background:var(--gold);
+  border-radius:50%;pointer-events:none;z-index:9999;
+  transition:transform 0.15s ease;mix-blend-mode:difference;
+}
+.cursor-ring{
+  position:fixed;width:36px;height:36px;border:1px solid rgba(196,168,130,0.5);
+  border-radius:50%;pointer-events:none;z-index:9998;
+  transition:transform 0.08s ease, width 0.2s, height 0.2s, opacity 0.2s;
+}
+
+/* ── LOADING SCREEN ── */
+#loader{
+  position:fixed;inset:0;z-index:10000;
+  background:var(--black);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:2rem;
+  transition:opacity 0.8s ease, visibility 0.8s;
+}
+#loader.hide{opacity:0;visibility:hidden;}
+.loader-line{
+  width:200px;height:1px;background:var(--border);
+  position:relative;overflow:hidden;
+}
+.loader-line::after{
+  content:'';position:absolute;left:-100%;top:0;
+  width:100%;height:100%;background:var(--gold);
+  animation:loadbar 1.8s ease forwards;
+}
+@keyframes loadbar{to{left:100%}}
+.loader-label{
+  font-family:'DM Mono',monospace;font-size:0.65rem;
+  letter-spacing:0.3em;color:var(--gold);text-transform:uppercase;
+  animation:pulse 1.5s ease infinite;
+}
+@keyframes pulse{0%,100%{opacity:0.4}50%{opacity:1}}
+
+/* ── NAV ── */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1.5rem 3rem;
+  background:linear-gradient(to bottom,rgba(6,8,10,0.95),transparent);
+  pointer-events:none;
+}
+nav>*{pointer-events:all;}
+.nav-logo{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1rem;font-weight:300;letter-spacing:0.25em;
+  color:var(--gold);text-transform:uppercase;
+  text-decoration:none;
+}
+.nav-back{
+  display:flex;align-items:center;gap:0.6rem;
+  text-decoration:none;color:var(--silver2);
+  font-size:0.7rem;letter-spacing:0.15em;text-transform:uppercase;
+  font-family:'DM Mono',monospace;
+  transition:color 0.2s;
+}
+.nav-back:hover{color:var(--gold);}
+.nav-links{display:flex;gap:2.5rem;}
+.nav-links a{
+  text-decoration:none;color:var(--silver2);
+  font-size:0.68rem;letter-spacing:0.15em;text-transform:uppercase;
+  font-family:'DM Mono',monospace;
+  transition:color 0.2s;
+  position:relative;
+}
+.nav-links a::after{
+  content:'';position:absolute;bottom:-4px;left:0;right:0;
+  height:1px;background:var(--gold);transform:scaleX(0);
+  transition:transform 0.3s;transform-origin:left;
+}
+.nav-links a:hover{color:var(--gold);}
+.nav-links a:hover::after{transform:scaleX(1);}
+
+/* ── HERO ── */
+.hero{
+  height:100vh;position:relative;
+  display:flex;flex-direction:column;
+  justify-content:flex-end;padding:0 3rem 5rem;
+  overflow:hidden;
+}
+
+.hero-visual{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:flex-end;
+  padding-right:4%;
+  opacity:0.9;
+}
+
+.hero-overlay{
+  position:absolute;inset:0;
+  background:
+    linear-gradient(to right, var(--black) 35%, transparent 72%),
+    linear-gradient(to top, var(--black) 10%, transparent 50%);
+}
+
+.hero-eyebrow{
+  font-family:'DM Mono',monospace;
+  font-size:0.65rem;letter-spacing:0.3em;
+  color:var(--gold);text-transform:uppercase;
+  margin-bottom:1.5rem;
+  display:flex;align-items:center;gap:1rem;
+  opacity:0;animation:fadeUp 0.8s 2s ease forwards;
+}
+.hero-eyebrow::before{
+  content:'';display:inline-block;width:40px;height:1px;background:var(--gold);
+}
+
+.hero-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(4rem,10vw,8rem);
+  font-weight:300;line-height:0.9;
+  color:var(--white);letter-spacing:-0.02em;
+  margin-bottom:1.5rem;
+  opacity:0;animation:fadeUp 0.9s 2.1s ease forwards;
+}
+.hero-title em{
+  font-style:italic;color:var(--gold-light);
+}
+.hero-title .small{
+  font-size:clamp(1.5rem,3.5vw,3rem);
+  display:block;color:var(--silver);
+  font-weight:300;letter-spacing:0.05em;
+  font-style:normal;
+  margin-top:0.5rem;
+}
+
+.hero-meta{
+  display:flex;gap:3rem;margin-bottom:3rem;
+  opacity:0;animation:fadeUp 0.8s 2.3s ease forwards;
+}
+.hero-meta-item{display:flex;flex-direction:column;gap:0.3rem;}
+.hero-meta-label{
+  font-size:0.6rem;letter-spacing:0.2em;
+  color:var(--text3);text-transform:uppercase;
+  font-family:'DM Mono',monospace;
+}
+.hero-meta-val{
+  font-size:0.85rem;color:var(--gold-light);
+  font-weight:500;letter-spacing:0.05em;
+}
+
+.hero-scroll{
+  display:flex;align-items:center;gap:1rem;
+  font-size:0.6rem;letter-spacing:0.25em;
+  color:var(--text3);text-transform:uppercase;
+  font-family:'DM Mono',monospace;
+  opacity:0;animation:fadeUp 0.8s 2.6s ease forwards;
+}
+.scroll-line{
+  width:60px;height:1px;background:var(--border);
+  position:relative;overflow:hidden;
+}
+.scroll-line::after{
+  content:'';position:absolute;left:-100%;top:0;
+  width:50%;height:100%;background:var(--gold);
+  animation:scrollanim 2s 3s ease infinite;
+}
+@keyframes scrollanim{0%{left:-50%}100%{left:150%}}
+
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(30px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* ── SECTION BASE ── */
+.section{
+  max-width:1200px;margin:0 auto;
+  padding:6rem 3rem;
+}
+
+.sec-header{
+  display:grid;grid-template-columns:auto 1fr;
+  align-items:center;gap:2rem;
+  margin-bottom:4rem;
+}
+.sec-num{
+  font-family:'DM Mono',monospace;font-size:0.65rem;
+  color:var(--text3);letter-spacing:0.15em;
+  writing-mode:vertical-rl;
+  border-left:1px solid var(--border);
+  padding-left:0.75rem;
+}
+.sec-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(2rem,4vw,3rem);
+  font-weight:300;color:var(--white);
+}
+.sec-title em{color:var(--gold);font-style:italic;}
+
+/* ── OVERVIEW GRID ── */
+.overview-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  grid-template-rows:auto auto;
+  gap:1px;
+  background:var(--border2);
+  border:1px solid var(--border);
+}
+
+.ov-cell{
+  background:var(--panel);
+  padding:2.5rem;
+  position:relative;
+  overflow:hidden;
+  transition:background 0.3s;
+}
+.ov-cell:hover{background:var(--card);}
+
+.ov-cell.large{
+  grid-column:1/3;
+  display:flex;flex-direction:column;
+  justify-content:space-between;
+  min-height:280px;
+}
+
+.ov-cell::before{
+  content:'';position:absolute;top:0;left:0;right:0;
+  height:1px;background:linear-gradient(90deg,var(--gold),transparent);
+  opacity:0;transition:opacity 0.3s;
+}
+.ov-cell:hover::before{opacity:1;}
+
+.ov-label{
+  font-family:'DM Mono',monospace;font-size:0.6rem;
+  letter-spacing:0.2em;color:var(--text3);
+  text-transform:uppercase;margin-bottom:0.75rem;
+}
+.ov-value{
+  font-family:'Cormorant Garamond',serif;
+  font-size:2.5rem;font-weight:300;
+  color:var(--gold-light);line-height:1;
+  margin-bottom:0.5rem;
+}
+.ov-sub{font-size:0.8rem;color:var(--silver2);line-height:1.6;font-weight:300;}
+
+.ov-desc{
+  font-size:0.9rem;color:var(--text2);
+  line-height:1.8;font-weight:300;
+  max-width:480px;
+}
+
+/* ── SPACES BREAKDOWN ── */
+.spaces-container{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:4rem;align-items:start;
+}
+
+.space-diagram{
+  position:relative;
+  display:flex;flex-direction:column;
+  gap:3px;
+}
+
+.space-row{
+  display:flex;align-items:stretch;
+  gap:0;
+  opacity:0;
+  transform:translateX(-20px);
+  transition:opacity 0.5s ease, transform 0.5s ease;
+}
+.space-row.visible{opacity:1;transform:translateX(0);}
+
+.space-label{
+  font-family:'DM Mono',monospace;font-size:0.6rem;
+  color:var(--text3);letter-spacing:0.1em;
+  width:110px;flex-shrink:0;
+  display:flex;align-items:center;
+  padding-right:1rem;
+  text-align:right;justify-content:flex-end;
+}
+
+.space-bar-wrap{flex:1;display:flex;align-items:stretch;}
+
+.space-bar{
+  height:32px;
+  border-radius:0 2px 2px 0;
+  display:flex;align-items:center;
+  padding:0 1rem;
+  font-size:0.65rem;font-weight:600;
+  letter-spacing:0.08em;text-transform:uppercase;
+  white-space:nowrap;
+  transition:filter 0.2s;
+  min-width:80px;
+}
+.space-bar:hover{filter:brightness(1.2);}
+
+.bar-feature{background:linear-gradient(90deg,#3a2e1e,#5a4830);color:#c8a06a;width:90%;}
+.bar-reception{background:linear-gradient(90deg,#2a2e3a,#3a4255);color:#8090c8;width:80%;}
+.bar-lounge{background:linear-gradient(90deg,#1e2e2a,#2a4038);color:#70b898;width:85%;}
+.bar-corridor{background:linear-gradient(90deg,#2a2520,#3a332a);color:#a89070;width:65%;}
+.bar-amenity{background:linear-gradient(90deg,#2e2a1e,#453f28);color:#b8a860;width:75%;}
+.bar-back{background:linear-gradient(90deg,#1a1a1a,#252525);color:#606060;width:55%;}
+
+.spaces-legend{
+  display:flex;flex-direction:column;gap:2rem;
+}
+
+.legend-item{
+  padding:1.5rem 2rem;
+  background:var(--panel);
+  border:1px solid var(--border2);
+  border-left:3px solid;
+  transition:border-color 0.2s, background 0.2s;
+}
+.legend-item:hover{background:var(--card);}
+.legend-item.feature{border-left-color:#c8a06a;}
+.legend-item.public{border-left-color:#8090c8;}
+.legend-item.lounge{border-left-color:#70b898;}
+.legend-item.support{border-left-color:#a89070;}
+
+.legend-title{
+  font-size:0.78rem;font-weight:600;
+  color:var(--text);letter-spacing:0.05em;
+  margin-bottom:0.4rem;
+}
+.legend-desc{
+  font-size:0.78rem;color:var(--text2);
+  line-height:1.6;font-weight:300;
+}
+
+/* ── DESIGN DELIVERABLES ── */
+.deliverables-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:1.5rem;
+}
+
+.deliv-card{
+  background:var(--panel);
+  border:1px solid var(--border2);
+  padding:2rem;
+  position:relative;
+  overflow:hidden;
+  transition:border-color 0.3s, transform 0.3s;
+}
+.deliv-card:hover{
+  border-color:var(--gold2);
+  transform:translateY(-4px);
+}
+.deliv-card::after{
+  content:'';position:absolute;
+  bottom:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--gold),transparent);
+  transform:scaleX(0);transform-origin:left;
+  transition:transform 0.4s;
+}
+.deliv-card:hover::after{transform:scaleX(1);}
+
+.deliv-icon{
+  width:42px;height:42px;
+  border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.1rem;margin-bottom:1.25rem;
+  background:var(--card);
+}
+.deliv-title{
+  font-size:0.9rem;font-weight:600;
+  color:var(--text);margin-bottom:0.5rem;
+  letter-spacing:0.03em;
+}
+.deliv-count{
+  font-family:'Cormorant Garamond',serif;
+  font-size:2.2rem;font-weight:300;
+  color:var(--gold);line-height:1;
+  margin-bottom:0.5rem;
+}
+.deliv-desc{
+  font-size:0.78rem;color:var(--text3);
+  line-height:1.6;font-weight:300;
+}
+
+/* ── CGI GALLERY ── */
+.cgi-gallery{
+  display:grid;
+  grid-template-columns:2fr 1fr;
+  gap:1px;
+  background:var(--border2);
+  border:1px solid var(--border);
+  margin-top:4rem;
+}
+
+.cgi-main{
+  position:relative;
+  overflow:hidden;
+  aspect-ratio:16/9;
+  background:var(--panel);
+}
+.cgi-main img{
+  width:100%;height:100%;
+  object-fit:cover;
+  transition:transform 0.6s ease;
+  opacity:0.85;
+}
+.cgi-main:hover img{transform:scale(1.03);}
+
+.cgi-stack{
+  display:grid;
+  grid-template-rows:1fr 1fr;
+  gap:1px;
+}
+.cgi-thumb{
+  position:relative;
+  overflow:hidden;
+  background:var(--panel);
+}
+.cgi-thumb img{
+  width:100%;height:100%;
+  object-fit:cover;
+  transition:transform 0.6s ease;
+  opacity:0.8;
+}
+.cgi-thumb:hover img{transform:scale(1.05);}
+
+.cgi-label{
+  position:absolute;bottom:0;left:0;right:0;
+  padding:1rem 1.25rem;
+  background:linear-gradient(to top,rgba(6,8,10,0.9),transparent);
+  font-family:'DM Mono',monospace;
+  font-size:0.6rem;letter-spacing:0.2em;
+  color:var(--gold);text-transform:uppercase;
+}
+
+/* ── FINISHES BOARD ── */
+.finishes-section{
+  margin-top:4rem;
+}
+.finishes-wrap{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:3rem;
+  align-items:center;
+}
+.finishes-img-wrap{
+  position:relative;
+  border:1px solid var(--border);
+  overflow:hidden;
+  background:var(--panel);
+}
+.finishes-img-wrap img{
+  width:100%;display:block;
+  opacity:0.9;
+  transition:transform 0.5s ease;
+}
+.finishes-img-wrap:hover img{transform:scale(1.02);}
+
+.finishes-legend{
+  display:flex;flex-direction:column;gap:1rem;
+}
+.finish-item{
+  display:flex;align-items:flex-start;gap:1.25rem;
+  padding:1rem 1.25rem;
+  background:var(--panel);
+  border:1px solid var(--border2);
+  border-left:2px solid var(--gold2);
+  transition:background 0.2s;
+}
+.finish-item:hover{background:var(--card);}
+.finish-num{
+  font-family:'DM Mono',monospace;font-size:0.6rem;
+  color:var(--gold);letter-spacing:0.1em;
+  flex-shrink:0;width:24px;
+  padding-top:0.15rem;
+}
+.finish-name{
+  font-size:0.78rem;color:var(--text2);
+  font-weight:300;line-height:1.5;
+}
+
+/* ── KEY SPACES SHOWCASE ── */
+.spaces-marquee-wrapper{
+  overflow:hidden;
+  margin:-1rem 0;
+}
+.spaces-marquee{
+  display:flex;gap:1.5rem;
+  animation:marquee 22s linear infinite;
+  white-space:nowrap;
+  width:max-content;
+}
+.spaces-marquee:hover{animation-play-state:paused;}
+@keyframes marquee{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+.space-pill{
+  display:inline-flex;align-items:center;gap:0.75rem;
+  padding:0.85rem 1.75rem;
+  border:1px solid var(--border);
+  background:var(--panel);
+  white-space:nowrap;
+  font-size:0.78rem;font-weight:500;
+  letter-spacing:0.08em;text-transform:uppercase;
+  color:var(--text2);
+  transition:border-color 0.2s,color 0.2s,background 0.2s;
+  flex-shrink:0;
+}
+.space-pill:hover{
+  border-color:var(--gold2);
+  color:var(--gold-light);
+  background:var(--card);
+}
+.space-pill .dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--gold);flex-shrink:0;
+}
+
+.spaces-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:1px;
+  background:var(--border2);
+  border:1px solid var(--border);
+  margin-top:3rem;
+}
+
+.space-card{
+  background:var(--panel);
+  padding:2rem;
+  display:flex;flex-direction:column;gap:0.75rem;
+  transition:background 0.2s;
+  position:relative;
+  overflow:hidden;
+}
+.space-card:hover{background:var(--card);}
+.space-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;
+  height:1px;background:var(--gold);
+  transform:scaleX(0);transform-origin:left;
+  transition:transform 0.3s;
+}
+.space-card:hover::before{transform:scaleX(1);}
+
+.space-icon{font-size:1.6rem;}
+.space-name{
+  font-size:0.82rem;font-weight:600;
+  color:var(--text);letter-spacing:0.05em;
+  text-transform:uppercase;
+}
+.space-tag{
+  font-family:'DM Mono',monospace;font-size:0.6rem;
+  color:var(--text3);letter-spacing:0.1em;
+}
+
+/* ── SOFTWARE TOOLS ── */
+.tools-row{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:1rem;
+}
+
+.tool-card{
+  padding:1.75rem;
+  border:1px solid var(--border2);
+  background:var(--panel);
+  transition:border-color 0.2s, transform 0.2s;
+  position:relative;overflow:hidden;
+}
+.tool-card:hover{border-color:var(--gold2);transform:translateY(-2px);}
+
+.tool-name{
+  font-size:0.9rem;font-weight:600;
+  color:var(--text);letter-spacing:0.03em;
+  margin-bottom:0.3rem;
+}
+.tool-category{
+  font-family:'DM Mono',monospace;font-size:0.6rem;
+  color:var(--gold);letter-spacing:0.12em;
+  text-transform:uppercase;margin-bottom:1rem;
+}
+.tool-bar{height:2px;background:var(--border2);margin-bottom:0.5rem;}
+.tool-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));}
+.tool-pct{
+  font-family:'DM Mono',monospace;font-size:0.65rem;
+  color:var(--text3);text-align:right;
+}
+
+/* ── KEY ACHIEVEMENTS ── */
+.achievements-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:1.5rem;
+}
+
+.ach-card{
+  padding:2.5rem;
+  border:1px solid var(--border2);
+  background:var(--panel);
+  position:relative;overflow:hidden;
+  transition:border-color 0.3s, transform 0.3s;
+}
+.ach-card:hover{border-color:var(--gold2);transform:translateY(-4px);}
+
+.ach-number{
+  font-family:'Cormorant Garamond',serif;
+  font-size:4rem;font-weight:300;
+  color:var(--gold);line-height:1;
+  margin-bottom:0.5rem;
+  opacity:0.9;
+}
+.ach-unit{font-size:1.5rem;}
+.ach-title{
+  font-size:0.85rem;font-weight:600;
+  color:var(--text);letter-spacing:0.05em;
+  text-transform:uppercase;margin-bottom:0.5rem;
+}
+.ach-desc{
+  font-size:0.78rem;color:var(--text3);
+  line-height:1.6;font-weight:300;
+}
+
+.ach-card::before{
+  content:'';position:absolute;
+  top:-40px;right:-40px;
+  width:120px;height:120px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(196,168,130,0.06),transparent 70%);
+  pointer-events:none;
+}
+
+/* ── INTERIOR SVG ILLUSTRATION ── */
+.interior-svg{
+  width:min(480px,90%);
+  height:auto;
+  filter:drop-shadow(0 20px 60px rgba(196,168,130,0.12));
+}
+
+/* ── DIVIDER ── */
+.gold-divider{
+  width:100%;height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  opacity:0.3;
+}
+
+/* ── FOOTER ── */
+footer{
+  border-top:1px solid var(--border2);
+  padding:4rem 3rem;
+  display:flex;align-items:center;justify-content:space-between;
+  max-width:1200px;margin:0 auto;
+}
+.footer-project{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.5rem;font-weight:300;
+  color:var(--text2);letter-spacing:0.1em;
+}
+.footer-links{display:flex;gap:2rem;}
+.footer-links a{
+  text-decoration:none;
+  font-size:0.72rem;letter-spacing:0.15em;
+  color:var(--text3);text-transform:uppercase;
+  font-family:'DM Mono',monospace;
+  transition:color 0.2s;
+}
+.footer-links a:hover{color:var(--gold);}
+
+/* ── SCROLL REVEAL ── */
+.reveal{
+  opacity:0;transform:translateY(24px);
+  transition:opacity 0.7s ease, transform 0.7s ease;
+}
+.reveal.visible{opacity:1;transform:none;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  nav{padding:1rem 1.5rem;}
+  .nav-links{display:none;}
+  .hero{padding:0 1.5rem 4rem;}
+  .section{padding:4rem 1.5rem;}
+  .overview-grid{grid-template-columns:1fr 1fr;}
+  .ov-cell.large{grid-column:1/-1;}
+  .deliverables-grid{grid-template-columns:1fr 1fr;}
+  .tools-row{grid-template-columns:1fr 1fr;}
+  .achievements-grid{grid-template-columns:1fr;}
+  .spaces-container{grid-template-columns:1fr;}
+  .cgi-gallery{grid-template-columns:1fr;}
+  .cgi-stack{grid-template-rows:auto auto;grid-template-columns:1fr 1fr;}
+  .finishes-wrap{grid-template-columns:1fr;}
+  footer{flex-direction:column;gap:2rem;text-align:center;}
+  .hero-title{font-size:clamp(3rem,12vw,5rem);}
+}
+@media(max-width:600px){
+  .overview-grid{grid-template-columns:1fr;}
+  .ov-cell.large{grid-column:1;}
+  .deliverables-grid{grid-template-columns:1fr;}
+  .tools-row{grid-template-columns:1fr 1fr;}
+  .achievements-grid{grid-template-columns:1fr;}
+  .cgi-stack{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div class="cursor" id="cur"></div>
+<div class="cursor-ring" id="curRing"></div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div style="font-family:'Cormorant Garamond',serif;font-size:1.8rem;font-weight:300;letter-spacing:0.4em;color:var(--gold);text-transform:uppercase;">D3</div>
+  <div class="loader-line"></div>
+  <div class="loader-label">Loading Interior Design Case Study</div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <a href="index.html" class="nav-logo">Portfolio</a>
+  <div class="nav-links">
+    <a href="#overview">Overview</a>
+    <a href="#spaces">Spaces</a>
+    <a href="#deliverables">Deliverables</a>
+    <a href="#finishes">Finishes</a>
+    <a href="#tools">Software</a>
+  </div>
+  <a href="projects.html" class="nav-back">
+    ← All Projects
+  </a>
+</nav>
+
+<!-- ══ HERO ══ -->
+<section class="hero">
+
+  <!-- SVG INTERIOR ILLUSTRATION -->
+  <div class="hero-visual">
+    <svg class="interior-svg" viewBox="0 0 500 560" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="room" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#1a2028"/>
+          <stop offset="100%" stop-color="#0d1218"/>
+        </linearGradient>
+        <linearGradient id="wall" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#22282e"/>
+          <stop offset="100%" stop-color="#181e24"/>
+        </linearGradient>
+        <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2a2418"/>
+          <stop offset="100%" stop-color="#181410"/>
+        </linearGradient>
+        <linearGradient id="warmlight" x1="0.5" y1="0" x2="0.5" y2="1">
+          <stop offset="0%" stop-color="#c4a882" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#c4a882" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="warmlight2" x1="0.5" y1="0" x2="0.5" y2="1">
+          <stop offset="0%" stop-color="#c4a882" stop-opacity="0.2"/>
+          <stop offset="100%" stop-color="#c4a882" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#3a5868" stop-opacity="0.5"/>
+          <stop offset="100%" stop-color="#1a2c38" stop-opacity="0.2"/>
+        </linearGradient>
+        <linearGradient id="marble" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#d8cfc0"/>
+          <stop offset="100%" stop-color="#b0a898"/>
+        </linearGradient>
+        <linearGradient id="ceiling" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#181e24"/>
+          <stop offset="100%" stop-color="#22282e"/>
+        </linearGradient>
+        <filter id="glow1"><feGaussianBlur stdDeviation="6" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="softblur"><feGaussianBlur stdDeviation="4"/></filter>
+        <filter id="ambientblur"><feGaussianBlur stdDeviation="20"/></filter>
+      </defs>
+
+      <!-- BACKGROUND ROOM -->
+      <rect width="500" height="560" fill="url(#room)"/>
+
+      <!-- AMBIENT FLOOR GLOW -->
+      <ellipse cx="250" cy="490" rx="220" ry="55" fill="rgba(196,168,130,0.07)" filter="url(#ambientblur)"/>
+
+      <!-- CEILING -->
+      <rect x="0" y="0" width="500" height="100" fill="url(#ceiling)"/>
+
+      <!-- BACK WALL -->
+      <rect x="40" y="90" width="420" height="300" fill="url(#wall)"/>
+
+      <!-- BACK WALL TEXTURE LINES (vertical panels) -->
+      <line x1="120" y1="90" x2="120" y2="390" stroke="rgba(196,168,130,0.06)" stroke-width="1"/>
+      <line x1="200" y1="90" x2="200" y2="390" stroke="rgba(196,168,130,0.06)" stroke-width="1"/>
+      <line x1="300" y1="90" x2="300" y2="390" stroke="rgba(196,168,130,0.06)" stroke-width="1"/>
+      <line x1="380" y1="90" x2="380" y2="390" stroke="rgba(196,168,130,0.06)" stroke-width="1"/>
+
+      <!-- FLOOR (marble) -->
+      <rect x="0" y="390" width="500" height="170" fill="url(#floor)"/>
+
+      <!-- FLOOR MARBLE LINES -->
+      <line x1="0" y1="420" x2="500" y2="420" stroke="rgba(196,168,130,0.05)" stroke-width="1"/>
+      <line x1="0" y1="450" x2="500" y2="450" stroke="rgba(196,168,130,0.05)" stroke-width="1"/>
+      <line x1="0" y1="480" x2="500" y2="480" stroke="rgba(196,168,130,0.05)" stroke-width="1"/>
+      <line x1="120" y1="390" x2="120" y2="560" stroke="rgba(196,168,130,0.04)" stroke-width="1"/>
+      <line x1="250" y1="390" x2="250" y2="560" stroke="rgba(196,168,130,0.04)" stroke-width="1"/>
+      <line x1="380" y1="390" x2="380" y2="560" stroke="rgba(196,168,130,0.04)" stroke-width="1"/>
+
+      <!-- LARGE GLAZING / WINDOWS BACK WALL -->
+      <rect x="160" y="105" width="180" height="260" fill="url(#glass)" rx="1"/>
+      <line x1="250" y1="105" x2="250" y2="365" stroke="rgba(196,168,130,0.15)" stroke-width="1"/>
+      <line x1="160" y1="235" x2="340" y2="235" stroke="rgba(196,168,130,0.12)" stroke-width="1"/>
+
+      <!-- OUTDOOR GREENERY SILHOUETTE THROUGH GLASS -->
+      <ellipse cx="210" cy="200" rx="38" ry="80" fill="rgba(40,80,50,0.2)"/>
+      <ellipse cx="290" cy="185" rx="30" ry="65" fill="rgba(40,80,50,0.15)"/>
+      <ellipse cx="250" cy="310" rx="25" ry="40" fill="rgba(40,80,50,0.12)"/>
+
+      <!-- CEILING COVE LIGHT -->
+      <rect x="60" y="88" width="380" height="6" fill="rgba(196,168,130,0.08)"/>
+      <rect x="60" y="90" width="380" height="18" fill="url(#warmlight)" filter="url(#softblur)" opacity="0.6"/>
+
+      <!-- PENDANT LIGHTS -->
+      <!-- Left pendant -->
+      <line x1="130" y1="0" x2="130" y2="128" stroke="rgba(196,168,130,0.3)" stroke-width="1"/>
+      <ellipse cx="130" cy="132" rx="8" ry="5" fill="rgba(196,168,130,0.15)" stroke="rgba(196,168,130,0.4)" stroke-width="0.5"/>
+      <ellipse cx="130" cy="260" rx="30" ry="8" fill="rgba(196,168,130,0.06)" filter="url(#softblur)"/>
+
+      <!-- Center pendant -->
+      <line x1="250" y1="0" x2="250" y2="118" stroke="rgba(196,168,130,0.3)" stroke-width="1"/>
+      <ellipse cx="250" cy="122" rx="10" ry="6" fill="rgba(196,168,130,0.15)" stroke="rgba(196,168,130,0.4)" stroke-width="0.5"/>
+      <ellipse cx="250" cy="260" rx="35" ry="9" fill="rgba(196,168,130,0.07)" filter="url(#softblur)"/>
+
+      <!-- Right pendant -->
+      <line x1="370" y1="0" x2="370" y2="128" stroke="rgba(196,168,130,0.3)" stroke-width="1"/>
+      <ellipse cx="370" cy="132" rx="8" ry="5" fill="rgba(196,168,130,0.15)" stroke="rgba(196,168,130,0.4)" stroke-width="0.5"/>
+      <ellipse cx="370" cy="260" rx="30" ry="8" fill="rgba(196,168,130,0.06)" filter="url(#softblur)"/>
+
+      <!-- LEFT COLUMN / PILLAR -->
+      <rect x="40" y="90" width="32" height="300" fill="#1c2228"/>
+      <rect x="40" y="90" width="2" height="300" fill="rgba(196,168,130,0.15)"/>
+      <rect x="70" y="90" width="2" height="300" fill="rgba(196,168,130,0.08)"/>
+
+      <!-- RIGHT COLUMN / PILLAR -->
+      <rect x="428" y="90" width="32" height="300" fill="#1c2228"/>
+      <rect x="458" y="90" width="2" height="300" fill="rgba(196,168,130,0.15)"/>
+      <rect x="428" y="90" width="2" height="300" fill="rgba(196,168,130,0.08)"/>
+
+      <!-- DECORATIVE WALL ARTWORK (left side) -->
+      <rect x="58" y="160" width="50" height="120" fill="none" stroke="rgba(196,168,130,0.2)" stroke-width="1"/>
+      <line x1="68" y1="180" x2="98" y2="260" stroke="rgba(196,168,130,0.1)" stroke-width="0.5"/>
+      <line x1="98" y1="180" x2="68" y2="260" stroke="rgba(196,168,130,0.08)" stroke-width="0.5"/>
+
+      <!-- SEATING GROUP -->
+      <!-- Sofa left -->
+      <rect x="65" y="345" width="110" height="45" rx="3" fill="#1e2830"/>
+      <rect x="65" y="330" width="110" height="20" rx="2" fill="#22303a"/>
+      <rect x="65" y="330" width="18" height="65" rx="2" fill="#1e2830"/>
+      <rect x="157" y="330" width="18" height="65" rx="2" fill="#1e2830"/>
+
+      <!-- Sofa right -->
+      <rect x="325" y="345" width="110" height="45" rx="3" fill="#1e2830"/>
+      <rect x="325" y="330" width="110" height="20" rx="2" fill="#22303a"/>
+      <rect x="325" y="330" width="18" height="65" rx="2" fill="#1e2830"/>
+      <rect x="417" y="330" width="18" height="65" rx="2" fill="#1e2830"/>
+
+      <!-- COFFEE TABLE -->
+      <rect x="193" y="358" width="114" height="55" rx="2" fill="#241e14"/>
+      <rect x="196" y="361" width="108" height="49" rx="1" fill="none" stroke="rgba(196,168,130,0.18)" stroke-width="0.5"/>
+      <!-- table surface sheen -->
+      <rect x="196" y="361" width="108" height="15" rx="1" fill="rgba(196,168,130,0.04)"/>
+
+      <!-- SMALL DECORATIVE OBJECTS ON TABLE -->
+      <circle cx="230" cy="375" r="5" fill="rgba(196,168,130,0.2)"/>
+      <circle cx="270" cy="372" r="3" fill="rgba(196,168,130,0.15)"/>
+      <rect x="285" y="368" width="14" height="10" rx="1" fill="rgba(196,168,130,0.1)"/>
+
+      <!-- ACCENT CHAIRS (foreground) -->
+      <rect x="168" y="355" width="30" height="35" rx="2" fill="#283038"/>
+      <rect x="302" y="355" width="30" height="35" rx="2" fill="#283038"/>
+
+      <!-- FLOOR LAMP -->
+      <line x1="455" y1="390" x2="455" y2="310" stroke="rgba(196,168,130,0.3)" stroke-width="1.5"/>
+      <ellipse cx="455" cy="307" rx="14" ry="8" fill="rgba(196,168,130,0.1)" stroke="rgba(196,168,130,0.3)" stroke-width="0.5"/>
+      <ellipse cx="455" cy="340" rx="22" ry="6" fill="rgba(196,168,130,0.06)" filter="url(#softblur)"/>
+
+      <!-- ARCHITECTURAL WALL DETAIL RIGHT -->
+      <rect x="414" y="160" width="6" height="160" fill="rgba(196,168,130,0.08)"/>
+      <rect x="408" y="180" width="18" height="3" fill="rgba(196,168,130,0.12)"/>
+      <rect x="408" y="200" width="18" height="3" fill="rgba(196,168,130,0.10)"/>
+      <rect x="408" y="220" width="18" height="3" fill="rgba(196,168,130,0.12)"/>
+      <rect x="408" y="240" width="18" height="3" fill="rgba(196,168,130,0.10)"/>
+      <rect x="408" y="260" width="18" height="3" fill="rgba(196,168,130,0.12)"/>
+      <rect x="408" y="280" width="18" height="3" fill="rgba(196,168,130,0.10)"/>
+      <rect x="408" y="300" width="18" height="3" fill="rgba(196,168,130,0.12)"/>
+
+      <!-- RECEPTION DESK HINT (foreground) -->
+      <rect x="175" y="430" width="150" height="35" rx="2" fill="#1c2228"/>
+      <rect x="175" y="425" width="150" height="8" rx="1" fill="#242c34"/>
+      <line x1="175" y1="433" x2="325" y2="433" stroke="rgba(196,168,130,0.15)" stroke-width="0.5"/>
+
+      <!-- FOREGROUND VIGNETTE -->
+      <rect x="0" y="480" width="500" height="80" fill="url(#room)" opacity="0.7"/>
+
+    </svg>
+  </div>
+
+  <div class="hero-overlay"></div>
+
+  <div style="position:relative;z-index:2;">
+    <div class="hero-eyebrow">Interior Design Case Study — Schematic Design</div>
+    <h1 class="hero-title">
+      Project <em>D3</em>
+      <span class="small">Main Lobby — Interior Design</span>
+    </h1>
+    <div class="hero-meta">
+      <div class="hero-meta-item">
+        <span class="hero-meta-label">Year</span>
+        <span class="hero-meta-val">— —</span>
+      </div>
+      <div class="hero-meta-item">
+        <span class="hero-meta-label">Role</span>
+        <span class="hero-meta-val">Interior Designer / BIM Modeler</span>
+      </div>
+      <div class="hero-meta-item">
+        <span class="hero-meta-label">Detail Level</span>
+        <span class="hero-meta-val">LOD 200</span>
+      </div>
+      <div class="hero-meta-item">
+        <span class="hero-meta-label">Discipline</span>
+        <span class="hero-meta-val">Interior Design</span>
+      </div>
+    </div>
+    <div class="hero-scroll">
+      <div class="scroll-line"></div>
+      Scroll to explore
+    </div>
+  </div>
+</section>
+
+<div class="gold-divider"></div>
+
+<!-- ══ OVERVIEW ══ -->
+<section class="section" id="overview">
+  <div class="sec-header reveal">
+    <div class="sec-num">01 — Overview</div>
+    <h2 class="sec-title">Project <em>at a Glance</em></h2>
+  </div>
+
+  <div class="overview-grid reveal">
+    <div class="ov-cell large">
+      <div>
+        <div class="ov-label">Project Description</div>
+        <p class="ov-desc">D3 is a luxury interior design project developed at Schematic Design stage — focusing on the architectural and spatial language of a grand main lobby. The scope covers the full interior concept, materiality, spatial hierarchy, and finish specification from concept through LOD 200 schematic modeling. The design captures a refined palette of natural stone, wood veneer, metal accents, and bespoke upholstery to deliver a lobby of understated elegance and presence.</p>
+      </div>
+      <div style="display:flex;gap:2rem;margin-top:2rem;flex-wrap:wrap;">
+        <div><div class="ov-label">Client</div><div style="font-size:0.85rem;color:var(--text2);">— Placeholder —</div></div>
+        <div><div class="ov-label">Location</div><div style="font-size:0.85rem;color:var(--text2);">— Placeholder —</div></div>
+        <div><div class="ov-label">Project Type</div><div style="font-size:0.85rem;color:var(--text2);">Luxury Lobby Interior</div></div>
+        <div><div class="ov-label">Design Stage</div><div style="font-size:0.85rem;color:var(--text2);">Schematic Design — LOD 200</div></div>
+        <div><div class="ov-label">Design Theme</div><div style="font-size:0.85rem;color:var(--text2);">Refined Luxury — Natural Palette</div></div>
+      </div>
+    </div>
+
+    <div class="ov-cell">
+      <div class="ov-label">Design Stage</div>
+      <div class="ov-value">SD</div>
+      <div class="ov-sub">Schematic Design — spatial concept, layout and finish intent established</div>
+    </div>
+
+    <div class="ov-cell">
+      <div class="ov-label">Level of Detail</div>
+      <div class="ov-value">LOD 200</div>
+      <div class="ov-sub">Approximate geometry, massing, location and quantity defined for all interior elements</div>
+    </div>
+
+    <div class="ov-cell">
+      <div class="ov-label">Scope of Work</div>
+      <div class="ov-value">ID</div>
+      <div class="ov-sub">Interior Design — spatial planning, material selection, CGI visualisation & finishes board</div>
+    </div>
+
+    <div class="ov-cell">
+      <div class="ov-label">Key Space</div>
+      <div class="ov-value">Lobby</div>
+      <div class="ov-sub">Grand main lobby — reception, lounge seating, arrival sequence and feature elements</div>
+    </div>
+
+    <div class="ov-cell">
+      <div class="ov-label">Finish Categories</div>
+      <div class="ov-value">17</div>
+      <div class="ov-sub">Distinct finish types specified across walls, floors, ceilings, joinery and upholstery</div>
+    </div>
+  </div>
+</section>
+
+<div class="gold-divider"></div>
+
+<!-- ══ INTERIOR SPACES ══ -->
+<section class="section" id="spaces">
+  <div class="sec-header reveal">
+    <div class="sec-num">02 — Spaces</div>
+    <h2 class="sec-title">Interior <em>Areas</em></h2>
+  </div>
+
+  <div class="spaces-container">
+    <div class="space-diagram" id="spaceDiagram">
+      <div class="space-row"><div class="space-label">Feature Zone</div><div class="space-bar-wrap"><div class="space-bar bar-feature">Sculptural Feature Wall</div></div></div>
+      <div class="space-row"><div class="space-label">Main Lobby</div><div class="space-bar-wrap"><div class="space-bar bar-reception">Grand Entry Lobby</div></div></div>
+      <div class="space-row"><div class="space-label">Reception</div><div class="space-bar-wrap"><div class="space-bar bar-reception">Concierge & Reception Desk</div></div></div>
+      <div class="space-row"><div class="space-label">Lounge — A</div><div class="space-bar-wrap"><div class="space-bar bar-lounge">Primary Seating Lounge</div></div></div>
+      <div class="space-row"><div class="space-label">Lounge — B</div><div class="space-bar-wrap"><div class="space-bar bar-lounge">Secondary Lounge Alcove</div></div></div>
+      <div class="space-row"><div class="space-label">Arrival Path</div><div class="space-bar-wrap"><div class="space-bar bar-corridor">Entry Arrival Sequence</div></div></div>
+      <div class="space-row"><div class="space-label">Lift Lobby</div><div class="space-bar-wrap"><div class="space-bar bar-amenity">Lift Core & Waiting Zone</div></div></div>
+      <div class="space-row"><div class="space-label">Back of House</div><div class="space-bar-wrap"><div class="space-bar bar-back">Service & BOH Areas</div></div></div>
+    </div>
+
+    <div class="spaces-legend reveal">
+      <div class="legend-item feature">
+        <div class="legend-title">Feature & Sculptural Elements</div>
+        <div class="legend-desc">Signature decorative wall treatments, sculptural artwork, and bespoke feature lighting that define the character and identity of the lobby at schematic stage.</div>
+      </div>
+      <div class="legend-item public">
+        <div class="legend-title">Public Reception & Lobby</div>
+        <div class="legend-desc">The grand entry sequence, concierge reception counter and main lobby volume — the primary arrival and orientation space, designed to establish immediate presence.</div>
+      </div>
+      <div class="legend-item lounge">
+        <div class="legend-title">Lounge & Seating Zones</div>
+        <div class="legend-desc">Curated lounge seating groups with premium upholstery, coffee tables and ambient lighting. Both primary and secondary zones planned within the lobby footprint.</div>
+      </div>
+      <div class="legend-item support">
+        <div class="legend-title">Circulation & Support</div>
+        <div class="legend-desc">Lift lobby, arrival corridor and back-of-house areas — planned for function and flow, maintaining design coherence through to the service zones.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="gold-divider"></div>
+
+<!-- ══ DESIGN DELIVERABLES ══ -->
+<section class="section" id="deliverables">
+  <div class="sec-header reveal">
+    <div class="sec-num">03 — Deliverables</div>
+    <h2 class="sec-title">Design <em>Outputs</em></h2>
+  </div>
+
+  <div class="deliverables-grid reveal">
+    <div class="deliv-card">
+      <div class="deliv-icon">🖼️</div>
+      <div class="deliv-title">CGI Visualisations</div>
+      <div class="deliv-count">2+</div>
+      <div class="deliv-desc">Photorealistic CGI renders showing the main lobby from multiple camera views — communicating spatial quality, materiality, lighting mood, and furniture arrangement at schematic stage.</div>
+    </div>
+    <div class="deliv-card">
+      <div class="deliv-icon">🎨</div>
+      <div class="deliv-title">Finishes Board</div>
+      <div class="deliv-count">1</div>
+      <div class="deliv-desc">Curated material and finish board for the main lobby — covering 17 distinct finish categories from textured plaster and wood veneer to marble flooring, shagreen leather and upholstery fabrics.</div>
+    </div>
+    <div class="deliv-card">
+      <div class="deliv-icon">📐</div>
+      <div class="deliv-title">Schematic Plans</div>
+      <div class="deliv-count">SD</div>
+      <div class="deliv-desc">Floor plan layouts showing furniture arrangement, space zoning, circulation paths and key feature element locations — establishing the spatial intent at LOD 200 accuracy.</div>
+    </div>
+    <div class="deliv-card">
+      <div class="deliv-icon">🏛️</div>
+      <div class="deliv-title">Interior Elevations</div>
+      <div class="deliv-count">4</div>
+      <div class="deliv-desc">Schematic interior wall elevations illustrating feature wall composition, panel proportions, joinery positions and decorative element placement throughout the lobby.</div>
+    </div>
+    <div class="deliv-card">
+      <div class="deliv-icon">💡</div>
+      <div class="deliv-title">Lighting Concept</div>
+      <div class="deliv-count">SD</div>
+      <div class="deliv-desc">Schematic lighting design intent — pendant arrangements, cove lighting, accent and ambient light sources identified and coordinated with the ceiling design and feature elements.</div>
+    </div>
+    <div class="deliv-card">
+      <div class="deliv-icon">📋</div>
+      <div class="deliv-title">Material Schedule</div>
+      <div class="deliv-count">17</div>
+      <div class="deliv-desc">Full legend and schedule of all specified finishes — coded, named and keyed to the finishes board. Covering wall, floor, ceiling, joinery, reception, and soft furnishing categories.</div>
+    </div>
+  </div>
+
+  <!-- CGI GALLERY -->
+  <div class="cgi-gallery reveal">
+    <div class="cgi-main">
+      <img src="placeholder-cgi-main.jpg" alt="D3 Main Lobby — CGI View 1" onerror="this.style.display='none';this.parentElement.style.background='var(--card)';this.parentElement.innerHTML+='<div style=\'display:flex;align-items:center;justify-content:center;height:100%;min-height:260px;font-family:DM Mono,monospace;font-size:0.65rem;letter-spacing:0.2em;color:var(--text3);text-transform:uppercase;\'>CGI — View 1 · Placeholder</div>'"/>
+      <div class="cgi-label">CGI — View 1 · Main Lobby Arrival</div>
+    </div>
+    <div class="cgi-stack">
+      <div class="cgi-thumb">
+        <img src="placeholder-cgi-view2.jpg" alt="D3 Main Lobby — CGI View 2" onerror="this.style.display='none';this.parentElement.style.background='var(--card)';this.parentElement.style.display='flex';this.parentElement.style.alignItems='center';this.parentElement.style.justifyContent='center';this.parentElement.style.minHeight='120px';this.parentElement.innerHTML+='<div style=\'font-family:DM Mono,monospace;font-size:0.6rem;letter-spacing:0.2em;color:var(--text3);text-transform:uppercase;\'>CGI — View 2</div>'"/>
+        <div class="cgi-label">CGI — View 2 · Lounge</div>
+      </div>
+      <div class="cgi-thumb">
+        <img src="placeholder-finishes.jpg" alt="D3 Finishes Board" onerror="this.style.display='none';this.parentElement.style.background='var(--card)';this.parentElement.style.display='flex';this.parentElement.style.alignItems='center';this.parentElement.style.justifyContent='center';this.parentElement.style.minHeight='120px';this.parentElement.innerHTML+='<div style=\'font-family:DM Mono,monospace;font-size:0.6rem;letter-spacing:0.2em;color:var(--text3);text-transform:uppercase;\'>Finishes Board</div>'"/>
+        <div class="cgi-label">Finishes Board · Main Lobby</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="gold-divider"></div>
+
+<!-- ══ FINISHES BOARD ══ -->
+<section class="section" id="finishes">
+  <div class="sec-header reveal">
+    <div class="sec-num">04 — Finishes</div>
+    <h2 class="sec-title">Material <em>Palette</em></h2>
+  </div>
+
+  <div class="reveal" style="margin-bottom:0.5rem;font-size:0.82rem;color:var(--text3);font-weight:300;line-height:1.7;max-width:680px;">
+    The main lobby finish palette was developed to convey warmth, refinement and architectural weight — balancing natural textures with polished surfaces. Every material was selected to reinforce the spatial hierarchy and craft quality of the design concept.
+  </div>
+
+  <div class="finishes-section reveal">
+    <div class="finishes-wrap">
+      <div class="finishes-img-wrap">
+        <img src="placeholder-finishes-board.jpg" alt="D3 Finishes Board — Main Lobby"
+          onerror="this.style.display='none';this.parentElement.style.minHeight='360px';this.parentElement.style.display='flex';this.parentElement.style.alignItems='center';this.parentElement.style.justifyContent='center';this.parentElement.innerHTML='<div style=\'font-family:DM Mono,monospace;font-size:0.65rem;letter-spacing:0.2em;color:var(--text3);text-transform:uppercase;text-align:center;padding:2rem;\'>Finishes Board<br><br>Placeholder — Replace with actual image</div>'"/>
+      </div>
+
+      <div class="finishes-legend">
+        <div style="font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.2em;color:var(--gold);text-transform:uppercase;margin-bottom:0.5rem;">Finish Legend — Main Lobby</div>
+
+        <div class="finish-item"><div class="finish-num">01</div><div class="finish-name">Textured Plaster Wall</div></div>
+        <div class="finish-item"><div class="finish-num">02</div><div class="finish-name">General Wood Veneer</div></div>
+        <div class="finish-item"><div class="finish-num">03</div><div class="finish-name">Limestone Wall</div></div>
+        <div class="finish-item"><div class="finish-num">04</div><div class="finish-name">Dark Marble Flooring</div></div>
+        <div class="finish-item"><div class="finish-num">05</div><div class="finish-name">General Marble Flooring</div></div>
+        <div class="finish-item"><div class="finish-num">06</div><div class="finish-name">General Wood Veneer</div></div>
+        <div class="finish-item"><div class="finish-num">07</div><div class="finish-name">General Metal</div></div>
+        <div class="finish-item"><div class="finish-num">08</div><div class="finish-name">Shagreen Leather at Reception</div></div>
+        <div class="finish-item"><div class="finish-num">09</div><div class="finish-name">Medium Marble Flooring</div></div>
+        <div class="finish-item"><div class="finish-num">10</div><div class="finish-name">Feature Plaster Wall</div></div>
+        <div class="finish-item"><div class="finish-num">11</div><div class="finish-name">General Ceiling Paint</div></div>
+        <div class="finish-item"><div class="finish-num">12</div><div class="finish-name">Accent Cove Ceiling</div></div>
+        <div class="finish-item"><div class="finish-num">13</div><div class="finish-name">Feature Sculpture Marble</div></div>
+        <div class="finish-item"><div class="finish-num">14</div><div class="finish-name">Joinery Lacquer</div></div>
+        <div class="finish-item"><div class="finish-num">15</div><div class="finish-name">Sheer</div></div>
+        <div class="finish-item"><div class="finish-num">16</div><div class="finish-name">Wallcovering</div></div>
+        <div class="finish-item"><div class="finish-num">17</div><div class="finish-name">Upholstery Fabrics</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SPACES MARQUEE -->
+  <div class="spaces-marquee-wrapper" style="margin:4rem -3rem;padding:0.5rem 0;">
+    <div class="spaces-marquee">
+      <div class="space-pill"><span class="dot"></span>Textured Plaster</div>
+      <div class="space-pill"><span class="dot"></span>Wood Veneer</div>
+      <div class="space-pill"><span class="dot"></span>Limestone</div>
+      <div class="space-pill"><span class="dot"></span>Dark Marble</div>
+      <div class="space-pill"><span class="dot"></span>General Metal</div>
+      <div class="space-pill"><span class="dot"></span>Shagreen Leather</div>
+      <div class="space-pill"><span class="dot"></span>Feature Sculpture Marble</div>
+      <div class="space-pill"><span class="dot"></span>Joinery Lacquer</div>
+      <div class="space-pill"><span class="dot"></span>Cove Ceiling</div>
+      <div class="space-pill"><span class="dot"></span>Upholstery Fabrics</div>
+      <!-- duplicate for loop -->
+      <div class="space-pill"><span class="dot"></span>Textured Plaster</div>
+      <div class="space-pill"><span class="dot"></span>Wood Veneer</div>
+      <div class="space-pill"><span class="dot"></span>Limestone</div>
+      <div class="space-pill"><span class="dot"></span>Dark Marble</div>
+      <div class="space-pill"><span class="dot"></span>General Metal</div>
+      <div class="space-pill"><span class="dot"></span>Shagreen Leather</div>
+      <div class="space-pill"><span class="dot"></span>Feature Sculpture Marble</div>
+      <div class="space-pill"><span class="dot"></span>Joinery Lacquer</div>
+      <div class="space-pill"><span class="dot"></span>Cove Ceiling</div>
+      <div class="space-pill"><span class="dot"></span>Upholstery Fabrics</div>
+    </div>
+  </div>
+
+  <!-- SPACE CARDS -->
+  <div class="spaces-grid reveal">
+    <div class="space-card">
+      <div class="space-icon">🏛️</div>
+      <div class="space-name">Main Lobby</div>
+      <div class="space-tag">Grand Entry · Feature Finishes</div>
+    </div>
+    <div class="space-card">
+      <div class="space-icon">🪨</div>
+      <div class="space-name">Feature Wall</div>
+      <div class="space-tag">Sculpture Marble · Textured Plaster</div>
+    </div>
+    <div class="space-card">
+      <div class="space-icon">🛋️</div>
+      <div class="space-name">Lounge Seating</div>
+      <div class="space-tag">Upholstery Fabrics · Wood Veneer</div>
+    </div>
+    <div class="space-card">
+      <div class="space-icon">🪞</div>
+      <div class="space-name">Reception Desk</div>
+      <div class="space-tag">Shagreen Leather · Metal · Lacquer</div>
+    </div>
+    <div class="space-card">
+      <div class="space-icon">🌿</div>
+      <div class="space-name">Landscape View</div>
+      <div class="space-tag">Full-Height Glazing · Sheer Drapes</div>
+    </div>
+    <div class="space-card">
+      <div class="space-icon">💡</div>
+      <div class="space-name">Ceiling Design</div>
+      <div class="space-tag">Cove Lighting · Pendant Fixtures</div>
+    </div>
+    <div class="space-card">
+      <div class="space-icon">🪵</div>
+      <div class="space-name">Wall Panelling</div>
+      <div class="space-tag">Limestone · Veneer · Wallcovering</div>
+    </div>
+    <div class="space-card">
+      <div class="space-icon">⬜</div>
+      <div class="space-name">Floor Finish</div>
+      <div class="space-tag">Dark Marble · Medium Marble</div>
+    </div>
+  </div>
+</section>
+
+<div class="gold-divider"></div>
+
+<!-- ══ SOFTWARE TOOLS ══ -->
+<section class="section" id="tools">
+  <div class="sec-header reveal">
+    <div class="sec-num">05 — Software</div>
+    <h2 class="sec-title">Tools <em>Used</em></h2>
+  </div>
+
+  <div class="tools-row reveal">
+    <div class="tool-card">
+      <div class="tool-name">Autodesk Revit</div>
+      <div class="tool-category">Primary BIM Authoring</div>
+      <div class="tool-bar"><div class="tool-fill" style="width:95%"></div></div>
+      <div class="tool-pct">Expert — LOD 200 Modelling</div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-name">AutoCAD</div>
+      <div class="tool-category">2D Reference & Layout</div>
+      <div class="tool-bar"><div class="tool-fill" style="width:85%"></div></div>
+      <div class="tool-pct">Advanced — Reference DWGs</div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-name">Enscape / D5 Render</div>
+      <div class="tool-category">Visualisation & CGI</div>
+      <div class="tool-bar"><div class="tool-fill" style="width:80%"></div></div>
+      <div class="tool-pct">Advanced — CGI Production</div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-name">Adobe Photoshop</div>
+      <div class="tool-category">Post-Production & Boards</div>
+      <div class="tool-bar"><div class="tool-fill" style="width:82%"></div></div>
+      <div class="tool-pct">Advanced — Finishes Board</div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-name">Adobe InDesign</div>
+      <div class="tool-category">Presentation & Layout</div>
+      <div class="tool-bar"><div class="tool-fill" style="width:78%"></div></div>
+      <div class="tool-pct">Advanced — Design Packages</div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-name">SketchUp</div>
+      <div class="tool-category">Concept Massing</div>
+      <div class="tool-bar"><div class="tool-fill" style="width:72%"></div></div>
+      <div class="tool-pct">Intermediate — Early Concept</div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-name">BIM 360 / ACC</div>
+      <div class="tool-category">Cloud Collaboration</div>
+      <div class="tool-bar"><div class="tool-fill" style="width:88%"></div></div>
+      <div class="tool-pct">Advanced — Model Sharing</div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-name">Microsoft Teams</div>
+      <div class="tool-category">Team Collaboration</div>
+      <div class="tool-bar"><div class="tool-fill" style="width:95%"></div></div>
+      <div class="tool-pct">Daily — Project Comms</div>
+    </div>
+  </div>
+</section>
+
+<div class="gold-divider"></div>
+
+<!-- ══ KEY ACHIEVEMENTS ══ -->
+<section class="section" id="achievements">
+  <div class="sec-header reveal">
+    <div class="sec-num">06 — Outcomes</div>
+    <h2 class="sec-title">What Was <em>Delivered</em></h2>
+  </div>
+
+  <div class="achievements-grid reveal">
+    <div class="ach-card">
+      <div class="ach-number">LOD<span class="ach-unit"> 200</span></div>
+      <div class="ach-title">Schematic Model Integrity</div>
+      <div class="ach-desc">All interior elements modeled at LOD 200 — approximate geometry, spatial massing, material intent, and furniture placement captured to fully communicate the design concept at schematic stage.</div>
+    </div>
+    <div class="ach-card">
+      <div class="ach-number">17</div>
+      <div class="ach-title">Finish Categories Specified</div>
+      <div class="ach-desc">A comprehensive material palette of 17 distinct finish types — walls, floors, ceilings, joinery, reception surfaces and soft furnishings — all curated and documented on the finishes board.</div>
+    </div>
+    <div class="ach-card">
+      <div class="ach-number">2<span class="ach-unit">+</span></div>
+      <div class="ach-title">CGI Views Produced</div>
+      <div class="ach-desc">Multiple photorealistic CGI visualisations produced for the main lobby — communicating the spatial quality, lighting atmosphere, material warmth, and furniture composition to the client.</div>
+    </div>
+    <div class="ach-card">
+      <div class="ach-number">1</div>
+      <div class="ach-title">Cohesive Design Concept</div>
+      <div class="ach-desc">A unified interior design concept delivered — from spatial planning and material selection through to lighting intent and feature element design, all resolved at schematic stage.</div>
+    </div>
+    <div class="ach-card">
+      <div class="ach-number">SD</div>
+      <div class="ach-title">Full Schematic Package</div>
+      <div class="ach-desc">Complete schematic design deliverable — plans, elevations, finishes board, CGI renders and material schedule — forming a full design presentation package for client review and approval.</div>
+    </div>
+    <div class="ach-card">
+      <div class="ach-number">↑</div>
+      <div class="ach-title">Aligned to Design Intent</div>
+      <div class="ach-desc">Every decision — from marble selection to ceiling cove detail — consistently reinforced the design brief: a grand, refined lobby that is warm, welcoming and architecturally resolved.</div>
+    </div>
+  </div>
+
+  <!-- CLOSING QUOTE -->
+  <div class="reveal" style="margin-top:4rem;padding:3rem;border:1px solid var(--border);background:var(--panel);text-align:center;">
+    <div style="font-family:'Cormorant Garamond',serif;font-size:1.75rem;font-weight:300;font-style:italic;color:var(--gold-light);line-height:1.5;max-width:700px;margin:0 auto 1.5rem;">
+      "Refined materiality. Considered spatial hierarchy. Design intent clearly resolved at schematic stage."
+    </div>
+    <div style="font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.2em;color:var(--text3);text-transform:uppercase;">
+      Project D3 — Main Lobby Interior Design · LOD 200 Schematic Design
+    </div>
+  </div>
+</section>
+
+<!-- ══ FOOTER ══ -->
+<footer>
+  <div class="footer-project">D3 · Interior Design</div>
+  <div class="footer-links">
+    <a href="projects.html">All Projects</a>
+    <a href="index.html">Portfolio</a>
+    <a href="index.html#contact">Contact</a>
+  </div>
+</footer>
+
+<script>
+// LOADER
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hide');
+  }, 2200);
+});
+
+// CURSOR
+const cur = document.getElementById('cur');
+const ring = document.getElementById('curRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cur.style.left = (mx-4)+'px';
+  cur.style.top  = (my-4)+'px';
+});
+function animRing(){
+  rx += (mx-rx-18)*0.12;
+  ry += (my-ry-18)*0.12;
+  ring.style.left = rx+'px';
+  ring.style.top  = ry+'px';
+  requestAnimationFrame(animRing);
+}
+animRing();
+
+// SCROLL REVEAL
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((e,i) => {
+    if(e.isIntersecting){
+      setTimeout(()=>e.target.classList.add('visible'), i * 80);
+    }
+  });
+}, {threshold:0.1});
+reveals.forEach(r => observer.observe(r));
+
+// SPACE DIAGRAM ANIMATION
+const spaceRows = document.querySelectorAll('.space-row');
+const spaceObs = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if(entry.isIntersecting){
+      spaceRows.forEach((row, i) => {
+        setTimeout(() => row.classList.add('visible'), i * 60);
+      });
+      spaceObs.disconnect();
+    }
+  });
+}, {threshold: 0.2});
+const spaceDiagram = document.getElementById('spaceDiagram');
+if(spaceDiagram) spaceObs.observe(spaceDiagram);
+
+// NAV ACTIVE STATE
+const navLinks = document.querySelectorAll('.nav-links a');
+const sections = document.querySelectorAll('section[id]');
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(s => {
+    if(window.scrollY >= s.offsetTop - 200) current = s.id;
+  });
+  navLinks.forEach(a => {
+    a.style.color = a.getAttribute('href') === '#'+current ? 'var(--gold)' : '';
+  });
+});
+</script>
+</body>
+</html>
